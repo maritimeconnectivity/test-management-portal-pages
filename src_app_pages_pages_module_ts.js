@@ -1,5 +1,62 @@
 (self["webpackChunkmanagement_portal_clr"] = self["webpackChunkmanagement_portal_clr"] || []).push([["src_app_pages_pages_module_ts"],{
 
+/***/ 66213:
+/*!**********************************************!*\
+  !*** ./src/app/common/deleteConfirmation.ts ***!
+  \**********************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   confirmDeletion: () => (/* binding */ confirmDeletion)
+/* harmony export */ });
+/* harmony import */ var _menuType__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./menuType */ 96060);
+/*
+ * Copyright (c) 2026 Maritime Connectivity Platform Consortium
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// deleting these entities also revokes the certificates issued to them
+const itemTypesWithCertificates = [_menuType__WEBPACK_IMPORTED_MODULE_0__.ItemType.User, _menuType__WEBPACK_IMPORTED_MODULE_0__.ItemType.Device, _menuType__WEBPACK_IMPORTED_MODULE_0__.ItemType.Vessel, _menuType__WEBPACK_IMPORTED_MODULE_0__.ItemType.Service, _menuType__WEBPACK_IMPORTED_MODULE_0__.ItemType.MMS, _menuType__WEBPACK_IMPORTED_MODULE_0__.ItemType.Organization];
+const describeItem = item => {
+  const name = item.name ?? item.roleName ?? [item.firstName, item.lastName].filter(Boolean).join(' ');
+  const id = item.mrn ?? item.instanceId;
+  const version = item.instanceVersion ?? item.version;
+  const label = name && id && name !== id ? `${name} (${id})` : name || id || '';
+  return version ? `${label} - version ${version}` : label;
+};
+/**
+ * Asks the user to confirm the deletion of the given items.
+ * Resolves to true only if the user accepted the dialog.
+ */
+const confirmDeletion = (modal, translate, itemType, items) => {
+  if (!modal) {
+    return Promise.resolve(false);
+  }
+  const typeName = (0,_menuType__WEBPACK_IMPORTED_MODULE_0__.itemTypeToString)(itemType).toLowerCase();
+  return modal.open({
+    title: items.length > 1 ? `Delete ${items.length} ${typeName}s` : `Delete ${typeName}`,
+    message: translate.instant('warning.resource.beforeDeletion'),
+    items: items.map(describeItem).filter(label => label),
+    warning: itemTypesWithCertificates.includes(itemType) ? translate.instant(items.length > 1 ? 'warning.resource.beforeRevokeMultiple' : 'warning.resource.beforeRevoke').trim() : undefined,
+    confirmText: 'Delete'
+  });
+};
+
+/***/ }),
+
 /***/ 44384:
 /*!******************************************************!*\
   !*** ./src/app/common/lucene-query/localOperator.ts ***!
@@ -294,21 +351,24 @@ class CertificateProviderService {
       const ownDer = _this2.toDerBase64(certBundle.certificate); // first certificate of the cached chain
       const user = yield (0,rxjs__WEBPACK_IMPORTED_MODULE_6__.firstValueFrom)(_this2.userService.getUser(yield _this2.authService.getOrgMrnFromToken(), yield _this2.authService.getUserMrnFromToken()));
       const match = user.certificates?.find(c => c.certificate && _this2.toDerBase64(c.certificate) === ownDer);
-      if (!match) {
-        return "unregistered";
-      }
-      if (match.revoked) {
-        return "revoked";
-      }
-      // The generated model types `end` as a Date, but over JSON it arrives as a string or epoch millis
-      if (match.end != null) {
-        const end = new Date(match.end);
-        if (!isNaN(end.getTime()) && end.getTime() <= Date.now()) {
-          return "expired";
-        }
-      }
-      return null;
+      return _this2.reasonForMatch(match);
     })();
+  }
+  reasonForMatch(match) {
+    if (!match) {
+      return "unregistered";
+    }
+    if (match.revoked) {
+      return "revoked";
+    }
+    // The generated model types `end` as a Date, but over JSON it arrives as a string or epoch millis
+    if (match.end != null) {
+      const end = new Date(match.end);
+      if (!isNaN(end.getTime()) && end.getTime() <= Date.now()) {
+        return "expired";
+      }
+    }
+    return null;
   }
   /**
    * Issues a new certificate for the current user and replaces the one stored in IndexedDB,
@@ -704,6 +764,160 @@ class CertChartComponent {
     },
     dependencies: [_swimlane_ngx_charts__WEBPACK_IMPORTED_MODULE_1__.NgxChartsModule, _swimlane_ngx_charts__WEBPACK_IMPORTED_MODULE_1__.BarHorizontalComponent],
     styles: ["/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IiIsInNvdXJjZVJvb3QiOiIifQ== */"]
+  });
+}
+
+/***/ }),
+
+/***/ 34204:
+/*!*********************************************************************!*\
+  !*** ./src/app/components/confirm-modal/confirm-modal.component.ts ***!
+  \*********************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   ConfirmModalComponent: () => (/* binding */ ConfirmModalComponent)
+/* harmony export */ });
+/* harmony import */ var _clr_angular__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @clr/angular */ 20032);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @angular/core */ 72877);
+
+
+
+function ConfirmModalComponent_Conditional_6_For_2_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](0, "li");
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const item_r1 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"](item_r1);
+  }
+}
+function ConfirmModalComponent_Conditional_6_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](0, "ul", 3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵrepeaterCreate"](1, ConfirmModalComponent_Conditional_6_For_2_Template, 2, 1, "li", null, _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵrepeaterTrackByIndex"]);
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵrepeater"](ctx_r1.options.items);
+  }
+}
+function ConfirmModalComponent_Conditional_7_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](0, "clr-alert", 4)(1, "clr-alert-item")(2, "span", 8);
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]()()();
+  }
+  if (rf & 2) {
+    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵproperty"]("clrAlertClosable", false);
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"](ctx_r1.options.warning);
+  }
+}
+/**
+ * Generic confirmation dialog. Call {@link open} and await the result:
+ * resolves to true when the user confirms and false when they cancel or close the dialog.
+ */
+class ConfirmModalComponent {
+  constructor() {
+    this.modalOpen = false;
+    this.options = {
+      title: '',
+      message: ''
+    };
+    this.resolver = null;
+  }
+  open(options) {
+    // a dialog that is still pending gets cancelled before a new one is opened
+    this.settle(false);
+    this.options = options;
+    this.modalOpen = true;
+    return new Promise(resolve => this.resolver = resolve);
+  }
+  confirm() {
+    this.settle(true);
+  }
+  cancel() {
+    this.settle(false);
+  }
+  onOpenChange(open) {
+    // closing through the X button or the escape key counts as cancelling
+    if (!open) {
+      this.settle(false);
+    }
+  }
+  settle(confirmed) {
+    this.modalOpen = false;
+    const resolve = this.resolver;
+    this.resolver = null;
+    resolve?.(confirmed);
+  }
+  static #_ = this.ɵfac = function ConfirmModalComponent_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || ConfirmModalComponent)();
+  };
+  static #_2 = this.ɵcmp = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵdefineComponent"]({
+    type: ConfirmModalComponent,
+    selectors: [["app-confirm-modal"]],
+    standalone: true,
+    features: [_angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵStandaloneFeature"]],
+    decls: 13,
+    vars: 7,
+    consts: [[3, "clrModalOpenChange", "clrModalOpen"], [1, "modal-title"], [1, "modal-body"], [1, "confirm-items"], ["clrAlertType", "danger", 1, "confirm-warning", 3, "clrAlertClosable"], [1, "modal-footer"], ["type", "button", 1, "btn", "btn-outline", 3, "click"], ["type", "button", 1, "btn", "btn-danger", 3, "click"], [1, "alert-text"]],
+    template: function ConfirmModalComponent_Template(rf, ctx) {
+      if (rf & 1) {
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](0, "clr-modal", 0);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵlistener"]("clrModalOpenChange", function ConfirmModalComponent_Template_clr_modal_clrModalOpenChange_0_listener($event) {
+          return ctx.onOpenChange($event);
+        });
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](1, "h3", 1);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtext"](2);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](3, "div", 2)(4, "p");
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtext"](5);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtemplate"](6, ConfirmModalComponent_Conditional_6_Template, 3, 0, "ul", 3)(7, ConfirmModalComponent_Conditional_7_Template, 4, 2, "clr-alert", 4);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](8, "div", 5)(9, "button", 6);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵlistener"]("click", function ConfirmModalComponent_Template_button_click_9_listener() {
+          return ctx.cancel();
+        });
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtext"](10);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementStart"](11, "button", 7);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵlistener"]("click", function ConfirmModalComponent_Template_button_click_11_listener() {
+          return ctx.confirm();
+        });
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtext"](12);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵelementEnd"]()()();
+      }
+      if (rf & 2) {
+        let tmp_5_0;
+        let tmp_6_0;
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵproperty"]("clrModalOpen", ctx.modalOpen);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"](2);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"](ctx.options.title);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"](3);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"](ctx.options.message);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵconditional"]((ctx.options.items == null ? null : ctx.options.items.length) ? 6 : -1);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵconditional"](ctx.options.warning ? 7 : -1);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"](3);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"]((tmp_5_0 = ctx.options.cancelText) !== null && tmp_5_0 !== undefined ? tmp_5_0 : "Cancel");
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"](2);
+        _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"]((tmp_6_0 = ctx.options.confirmText) !== null && tmp_6_0 !== undefined ? tmp_6_0 : "Confirm");
+      }
+    },
+    dependencies: [_clr_angular__WEBPACK_IMPORTED_MODULE_1__.ClarityModule, _clr_angular__WEBPACK_IMPORTED_MODULE_1__.ClrAlert, _clr_angular__WEBPACK_IMPORTED_MODULE_1__.ClrAlertItem, _clr_angular__WEBPACK_IMPORTED_MODULE_1__.ClrAlertText, _clr_angular__WEBPACK_IMPORTED_MODULE_1__.ClrModal, _clr_angular__WEBPACK_IMPORTED_MODULE_1__.ClrModalBody],
+    styles: [".confirm-items[_ngcontent-%COMP%] {\n    margin-top: 0.5rem;\n    max-height: 12rem;\n    overflow-y: auto;\n    word-break: break-all;\n}\n\n.confirm-warning[_ngcontent-%COMP%] {\n    margin-top: 1rem;\n}\n\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvY29tcG9uZW50cy9jb25maXJtLW1vZGFsL2NvbmZpcm0tbW9kYWwuY29tcG9uZW50LmNzcyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQTtJQUNJLGtCQUFrQjtJQUNsQixpQkFBaUI7SUFDakIsZ0JBQWdCO0lBQ2hCLHFCQUFxQjtBQUN6Qjs7QUFFQTtJQUNJLGdCQUFnQjtBQUNwQiIsInNvdXJjZXNDb250ZW50IjpbIi5jb25maXJtLWl0ZW1zIHtcbiAgICBtYXJnaW4tdG9wOiAwLjVyZW07XG4gICAgbWF4LWhlaWdodDogMTJyZW07XG4gICAgb3ZlcmZsb3cteTogYXV0bztcbiAgICB3b3JkLWJyZWFrOiBicmVhay1hbGw7XG59XG5cbi5jb25maXJtLXdhcm5pbmcge1xuICAgIG1hcmdpbi10b3A6IDFyZW07XG59XG4iXSwic291cmNlUm9vdCI6IiJ9 */"]
   });
 }
 
@@ -3508,23 +3722,27 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   DetailViewComponent: () => (/* binding */ DetailViewComponent)
 /* harmony export */ });
 /* harmony import */ var _home_oliver_IdeaProjects_management_portal_clr_node_modules_pnpm_babel_runtime_7_25_0_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./node_modules/.pnpm/@babel+runtime@7.25.0/node_modules/@babel/runtime/helpers/esm/asyncToGenerator.js */ 4383);
-/* harmony import */ var _clr_angular__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! @clr/angular */ 20032);
+/* harmony import */ var _clr_angular__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! @clr/angular */ 20032);
 /* harmony import */ var _terraformer_wkt__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @terraformer/wkt */ 88282);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! rxjs */ 89066);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! rxjs */ 69664);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! rxjs */ 36925);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! rxjs */ 89066);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! rxjs */ 69664);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! rxjs */ 36925);
 /* harmony import */ var src_app_common_menuType__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! src/app/common/menuType */ 96060);
 /* harmony import */ var src_app_common_mrnUtil__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! src/app/common/mrnUtil */ 81828);
 /* harmony import */ var src_app_common_translateHelper__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! src/app/common/translateHelper */ 36473);
 /* harmony import */ var src_app_components_components_module__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! src/app/components/components.module */ 43920);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! @angular/core */ 72877);
-/* harmony import */ var _angular_router__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! @angular/router */ 80848);
-/* harmony import */ var src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! src/app/common/shared/item-manager.service */ 59025);
-/* harmony import */ var gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! gramli-angular-notifier */ 74504);
-/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! @ngx-translate/core */ 82711);
-/* harmony import */ var src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! src/app/auth/auth.service */ 97953);
-/* harmony import */ var _components_item_form_item_form_component__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../../components/item-form/item-form.component */ 74112);
-/* harmony import */ var _components_item_view_item_view_component__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../../components/item-view/item-view.component */ 34692);
+/* harmony import */ var src_app_components_confirm_modal_confirm_modal_component__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! src/app/components/confirm-modal/confirm-modal.component */ 34204);
+/* harmony import */ var src_app_common_deleteConfirmation__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! src/app/common/deleteConfirmation */ 66213);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! @angular/core */ 72877);
+/* harmony import */ var _angular_router__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! @angular/router */ 80848);
+/* harmony import */ var src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! src/app/common/shared/item-manager.service */ 59025);
+/* harmony import */ var gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! gramli-angular-notifier */ 74504);
+/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! @ngx-translate/core */ 82711);
+/* harmony import */ var src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! src/app/auth/auth.service */ 97953);
+/* harmony import */ var _components_item_form_item_form_component__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../../components/item-form/item-form.component */ 74112);
+/* harmony import */ var _components_item_view_item_view_component__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ../../components/item-view/item-view.component */ 34692);
+
+
 
 
 
@@ -3544,67 +3762,67 @@ __webpack_require__.r(__webpack_exports__);
 
 function DetailViewComponent_Conditional_4_Conditional_0_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementStart"](0, "clr-alert", 4)(1, "clr-alert-item")(2, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵtext"](3, "You don't have a permission to edit.");
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementEnd"]()()();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementStart"](0, "clr-alert", 4)(1, "clr-alert-item")(2, "span", 6);
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵtext"](3, "You don't have a permission to edit.");
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵproperty"]("clrAlertType", "warning");
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵproperty"]("clrAlertType", "warning");
   }
 }
 function DetailViewComponent_Conditional_4_Template(rf, ctx) {
   if (rf & 1) {
-    const _r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵtemplate"](0, DetailViewComponent_Conditional_4_Conditional_0_Template, 4, 1, "clr-alert", 4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementStart"](1, "app-item-form", 5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵlistener"]("submitEvent", function DetailViewComponent_Conditional_4_Template_app_item_form_submitEvent_1_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵrestoreView"](_r1);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵresetView"](ctx_r1.submit($event));
+    const _r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵtemplate"](0, DetailViewComponent_Conditional_4_Conditional_0_Template, 4, 1, "clr-alert", 4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementStart"](1, "app-item-form", 5);
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵlistener"]("submitEvent", function DetailViewComponent_Conditional_4_Template_app_item_form_submitEvent_1_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵrestoreView"](_r1);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵresetView"](ctx_r1.submit($event));
     })("cancelEvent", function DetailViewComponent_Conditional_4_Template_app_item_form_cancelEvent_1_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵrestoreView"](_r1);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵresetView"](ctx_r1.cancel());
+      _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵrestoreView"](_r1);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵresetView"](ctx_r1.cancel());
     })("verifyEvent", function DetailViewComponent_Conditional_4_Template_app_item_form_verifyEvent_1_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵrestoreView"](_r1);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵresetView"](ctx_r1.onVerify($event));
+      _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵrestoreView"](_r1);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵresetView"](ctx_r1.onVerify($event));
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵconditional"](!ctx_r1.hasEditPermission ? 0 : -1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵadvance"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵproperty"]("isForNew", ctx_r1.isForNew)("itemType", ctx_r1.itemType)("item", ctx_r1.item)("orgMrn", ctx_r1.orgMrn)("mrnPrefix", ctx_r1.mrnPrefix)("roles", ctx_r1.roles)("isVerified", ctx_r1.isVerified)("hasEditPermission", ctx_r1.hasEditPermission);
+    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵconditional"](!ctx_r1.hasEditPermission ? 0 : -1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵadvance"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵproperty"]("isForNew", ctx_r1.isForNew)("itemType", ctx_r1.itemType)("item", ctx_r1.item)("orgMrn", ctx_r1.orgMrn)("mrnPrefix", ctx_r1.mrnPrefix)("roles", ctx_r1.roles)("isVerified", ctx_r1.isVerified)("hasEditPermission", ctx_r1.hasEditPermission);
   }
 }
 function DetailViewComponent_Conditional_5_Template(rf, ctx) {
   if (rf & 1) {
-    const _r3 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementStart"](0, "app-item-view", 7);
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵlistener"]("editEvent", function DetailViewComponent_Conditional_5_Template_app_item_view_editEvent_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵrestoreView"](_r3);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵresetView"](ctx_r1.edit(ctx_r1.item));
+    const _r3 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementStart"](0, "app-item-view", 7);
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵlistener"]("editEvent", function DetailViewComponent_Conditional_5_Template_app_item_view_editEvent_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵrestoreView"](_r3);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵresetView"](ctx_r1.edit(ctx_r1.item));
     })("refreshEvent", function DetailViewComponent_Conditional_5_Template_app_item_view_refreshEvent_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵrestoreView"](_r3);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵresetView"](ctx_r1.loadItem(ctx_r1.orgMrn));
+      _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵrestoreView"](_r3);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵresetView"](ctx_r1.loadItem(ctx_r1.orgMrn));
     })("migrateEvent", function DetailViewComponent_Conditional_5_Template_app_item_view_migrateEvent_0_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵrestoreView"](_r3);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵresetView"](ctx_r1.migrate($event));
+      _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵrestoreView"](_r3);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵresetView"](ctx_r1.migrate($event));
     })("deleteEvent", function DetailViewComponent_Conditional_5_Template_app_item_view_deleteEvent_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵrestoreView"](_r3);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵresetView"](ctx_r1.deleteItem());
+      _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵrestoreView"](_r3);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵresetView"](ctx_r1.deleteItem());
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵnextContext"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵproperty"]("isLoading", ctx_r1.isLoading)("itemType", ctx_r1.itemType)("item", ctx_r1.item)("orgMrn", ctx_r1.orgMrn)("mrnPrefix", ctx_r1.mrnPrefix)("serial", ctx_r1.serial)("hasEditPermission", ctx_r1.hasEditPermission);
+    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵproperty"]("isLoading", ctx_r1.isLoading)("itemType", ctx_r1.itemType)("item", ctx_r1.item)("orgMrn", ctx_r1.orgMrn)("mrnPrefix", ctx_r1.mrnPrefix)("serial", ctx_r1.serial)("hasEditPermission", ctx_r1.hasEditPermission);
   }
 }
 class DetailViewComponent {
@@ -3633,7 +3851,7 @@ class DetailViewComponent {
     this.isVerified = false;
     this.roles = [];
     this.parseMyUrl = () => {
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_11__.firstValueFrom)(this.route.url).then(url => {
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.firstValueFrom)(this.route.url).then(url => {
         if (url.length === 4) {
           this.instanceVersion = decodeURIComponent(url.pop()?.path || "");
         }
@@ -3739,20 +3957,23 @@ class DetailViewComponent {
         this.notifier.notify('error', this.translate.instant('error.resource.migrate') + ' : ' + err.error.message);
       });
     };
-    this.deleteItem = () => {
-      if (!this.hasEditPermission) {
-        this.notifier.notify('error', this.translate.instant('error.resource.permissionError'));
+    this.deleteItem = /*#__PURE__*/(0,_home_oliver_IdeaProjects_management_portal_clr_node_modules_pnpm_babel_runtime_7_25_0_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
+      if (!_this.hasEditPermission) {
+        _this.notifier.notify('error', _this.translate.instant('error.resource.permissionError'));
         return;
       }
-      this.itemManagerService.deleteData(this.itemType, this.orgMrn, this.id, this.instanceVersion, this.numberId).pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_12__.catchError)(err => {
-        return (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.throwError)(err);
+      if (!(yield (0,src_app_common_deleteConfirmation__WEBPACK_IMPORTED_MODULE_7__.confirmDeletion)(_this.confirmModal, _this.translate, _this.itemType, [_this.item]))) {
+        return;
+      }
+      _this.itemManagerService.deleteData(_this.itemType, _this.orgMrn, _this.id, _this.instanceVersion, _this.numberId).pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_14__.catchError)(err => {
+        return (0,rxjs__WEBPACK_IMPORTED_MODULE_15__.throwError)(err);
       })).subscribe(res => {
-        this.notifier.notify('success', this.translate.instant('success.resource.delete'));
-        this.router.navigateByUrl('/pages/' + this.apiBase + '/' + this.itemType);
+        _this.notifier.notify('success', _this.translate.instant('success.resource.delete'));
+        _this.router.navigateByUrl('/pages/' + _this.apiBase + '/' + _this.itemType);
       }, err => {
-        this.notifierService.notify('error', this.translate.instant('error.resource.deletionFailed') + err.error.message);
+        _this.notifierService.notify('error', _this.translate.instant('error.resource.deletionFailed') + err.error.message);
       });
-    };
+    });
     this.onVerify = xmlString => {
       this.itemManagerService.verifyG1128Xml(xmlString).subscribe({
         next: res => {
@@ -3866,33 +4087,43 @@ class DetailViewComponent {
     }
   }
   static #_ = this.ɵfac = function DetailViewComponent_Factory(__ngFactoryType__) {
-    return new (__ngFactoryType__ || DetailViewComponent)(_angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_14__.ActivatedRoute), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_14__.Router), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdirectiveInject"](src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_6__.ItemManagerService), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdirectiveInject"](gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_15__.NotifierService), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdirectiveInject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_16__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdirectiveInject"](src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_7__.AuthService));
+    return new (__ngFactoryType__ || DetailViewComponent)(_angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_16__.ActivatedRoute), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_16__.Router), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵdirectiveInject"](src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_8__.ItemManagerService), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵdirectiveInject"](gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_17__.NotifierService), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵdirectiveInject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_18__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵdirectiveInject"](src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_9__.AuthService));
   };
-  static #_2 = this.ɵcmp = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdefineComponent"]({
+  static #_2 = this.ɵcmp = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵdefineComponent"]({
     type: DetailViewComponent,
     selectors: [["app-detail-view"]],
+    viewQuery: function DetailViewComponent_Query(rf, ctx) {
+      if (rf & 1) {
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵviewQuery"](src_app_components_confirm_modal_confirm_modal_component__WEBPACK_IMPORTED_MODULE_6__.ConfirmModalComponent, 5);
+      }
+      if (rf & 2) {
+        let _t;
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵqueryRefresh"](_t = _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵloadQuery"]()) && (ctx.confirmModal = _t.first);
+      }
+    },
     standalone: true,
-    features: [_angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵStandaloneFeature"]],
-    decls: 6,
+    features: [_angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵStandaloneFeature"]],
+    decls: 7,
     vars: 1,
     consts: [[1, "parent"], [1, "btn", "btn-sm", "btn-secondary", 3, "click"], [3, "isForNew", "itemType", "item", "orgMrn", "mrnPrefix", "roles", "isVerified", "hasEditPermission"], [3, "isLoading", "itemType", "item", "orgMrn", "mrnPrefix", "serial", "hasEditPermission"], [3, "clrAlertType"], [3, "submitEvent", "cancelEvent", "verifyEvent", "isForNew", "itemType", "item", "orgMrn", "mrnPrefix", "roles", "isVerified", "hasEditPermission"], [1, "alert-text"], [3, "editEvent", "refreshEvent", "migrateEvent", "deleteEvent", "isLoading", "itemType", "item", "orgMrn", "mrnPrefix", "serial", "hasEditPermission"]],
     template: function DetailViewComponent_Template(rf, ctx) {
       if (rf & 1) {
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementStart"](0, "div", 0)(1, "div")(2, "button", 1);
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵlistener"]("click", function DetailViewComponent_Template_button_click_2_listener() {
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementStart"](0, "div", 0)(1, "div")(2, "button", 1);
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵlistener"]("click", function DetailViewComponent_Template_button_click_2_listener() {
           return ctx.back();
         });
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵtext"](3, "To list");
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementEnd"]()();
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵtemplate"](4, DetailViewComponent_Conditional_4_Template, 2, 9, "app-item-form", 2)(5, DetailViewComponent_Conditional_5_Template, 1, 7, "app-item-view", 3);
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵtext"](3, "To list");
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementEnd"]()();
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵtemplate"](4, DetailViewComponent_Conditional_4_Template, 2, 9, "app-item-form", 2)(5, DetailViewComponent_Conditional_5_Template, 1, 7, "app-item-view", 3);
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵelement"](6, "app-confirm-modal");
       }
       if (rf & 2) {
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵadvance"](4);
-        _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵconditional"](ctx.isEditing ? 4 : 5);
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵadvance"](4);
+        _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵconditional"](ctx.isEditing ? 4 : 5);
       }
     },
-    dependencies: [src_app_components_components_module__WEBPACK_IMPORTED_MODULE_5__.ComponentsModule, _components_item_form_item_form_component__WEBPACK_IMPORTED_MODULE_8__.ItemFormComponent, _components_item_view_item_view_component__WEBPACK_IMPORTED_MODULE_9__.ItemViewComponent, _clr_angular__WEBPACK_IMPORTED_MODULE_17__.ClarityModule, _clr_angular__WEBPACK_IMPORTED_MODULE_17__.ClrAlert, _clr_angular__WEBPACK_IMPORTED_MODULE_17__.ClrAlertItem, _clr_angular__WEBPACK_IMPORTED_MODULE_17__.ClrAlertText],
+    dependencies: [src_app_components_components_module__WEBPACK_IMPORTED_MODULE_5__.ComponentsModule, _components_item_form_item_form_component__WEBPACK_IMPORTED_MODULE_10__.ItemFormComponent, _components_item_view_item_view_component__WEBPACK_IMPORTED_MODULE_11__.ItemViewComponent, _clr_angular__WEBPACK_IMPORTED_MODULE_19__.ClarityModule, _clr_angular__WEBPACK_IMPORTED_MODULE_19__.ClrAlert, _clr_angular__WEBPACK_IMPORTED_MODULE_19__.ClrAlertItem, _clr_angular__WEBPACK_IMPORTED_MODULE_19__.ClrAlertText, src_app_components_confirm_modal_confirm_modal_component__WEBPACK_IMPORTED_MODULE_6__.ConfirmModalComponent],
     styles: [".spinner-view[_ngcontent-%COMP%] {\n  position: absolute;\n  top: 0;\n    left: 0;\n  width: 100%;\n  height: 100%;\n  background-color: rgba(0, 0, 0, 0.5); \n\n  display: flex;\n  justify-content: center;\n  align-items: center;\n}\n\n.parent[_ngcontent-%COMP%] {\n  position: relative; \n\n}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvcGFnZXMvZGV0YWlsLXZpZXcvZGV0YWlsLXZpZXcuY29tcG9uZW50LmNzcyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQTtFQUNFLGtCQUFrQjtFQUNsQixNQUFNO0lBQ0osT0FBTztFQUNULFdBQVc7RUFDWCxZQUFZO0VBQ1osb0NBQW9DLEVBQUUsZUFBZTtFQUNyRCxhQUFhO0VBQ2IsdUJBQXVCO0VBQ3ZCLG1CQUFtQjtBQUNyQjs7QUFFQTtFQUNFLGtCQUFrQixFQUFFLGVBQWU7QUFDckMiLCJzb3VyY2VzQ29udGVudCI6WyIuc3Bpbm5lci12aWV3IHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICB0b3A6IDA7XG4gICAgbGVmdDogMDtcbiAgd2lkdGg6IDEwMCU7XG4gIGhlaWdodDogMTAwJTtcbiAgYmFja2dyb3VuZC1jb2xvcjogcmdiYSgwLCAwLCAwLCAwLjUpOyAvKiDDrcKIwqzDq8KqwoXDrcKVwpwgw6rCssKAw6zCncKAw6zCg8KJIMOrwrDCsMOqwrLCvSAqL1xuICBkaXNwbGF5OiBmbGV4O1xuICBqdXN0aWZ5LWNvbnRlbnQ6IGNlbnRlcjtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbn1cblxuLnBhcmVudCB7XG4gIHBvc2l0aW9uOiByZWxhdGl2ZTsgLyoqIEFERCBUSElTICoqL1xufSJdLCJzb3VyY2VSb290IjoiIn0= */"]
   });
 }
@@ -3915,18 +4146,22 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var src_app_backend_api_identity_registry__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! src/app/backend-api/identity-registry */ 64742);
 /* harmony import */ var src_app_common_menuType__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! src/app/common/menuType */ 96060);
 /* harmony import */ var src_app_components_smart_expandable_table_smart_expandable_table_component__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../components/smart-expandable-table/smart-expandable-table.component */ 58300);
-/* harmony import */ var _clr_angular__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! @clr/angular */ 20032);
+/* harmony import */ var _clr_angular__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! @clr/angular */ 20032);
 /* harmony import */ var src_app_common_columnForMenu__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! src/app/common/columnForMenu */ 12361);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! rxjs */ 89066);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! rxjs */ 69664);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! rxjs */ 36925);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! rxjs */ 89066);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! rxjs */ 69664);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! rxjs */ 36925);
 /* harmony import */ var src_app_common_variables__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! src/app/common/variables */ 8414);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! @angular/core */ 72877);
-/* harmony import */ var _angular_router__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! @angular/router */ 80848);
-/* harmony import */ var gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! gramli-angular-notifier */ 74504);
-/* harmony import */ var src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! src/app/common/shared/item-manager.service */ 59025);
-/* harmony import */ var src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! src/app/auth/auth.service */ 97953);
-/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! @ngx-translate/core */ 82711);
+/* harmony import */ var src_app_components_confirm_modal_confirm_modal_component__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! src/app/components/confirm-modal/confirm-modal.component */ 34204);
+/* harmony import */ var src_app_common_deleteConfirmation__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! src/app/common/deleteConfirmation */ 66213);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! @angular/core */ 72877);
+/* harmony import */ var _angular_router__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! @angular/router */ 80848);
+/* harmony import */ var gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! gramli-angular-notifier */ 74504);
+/* harmony import */ var src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! src/app/common/shared/item-manager.service */ 59025);
+/* harmony import */ var src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! src/app/auth/auth.service */ 97953);
+/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! @ngx-translate/core */ 82711);
+
+
 
 
 
@@ -3945,30 +4180,30 @@ __webpack_require__.r(__webpack_exports__);
 
 function ListViewComponent_Conditional_1_Template(rf, ctx) {
   if (rf & 1) {
-    const _r1 = _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵelementStart"](0, "app-smart-expandable-table", 3, 0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵlistener"]("refreshEvent", function ListViewComponent_Conditional_1_Template_app_smart_expandable_table_refreshEvent_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵrestoreView"](_r1);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵresetView"](ctx_r1.refreshData());
+    const _r1 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "app-smart-expandable-table", 3, 0);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("refreshEvent", function ListViewComponent_Conditional_1_Template_app_smart_expandable_table_refreshEvent_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r1);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r1.refreshData());
     })("migrateEvent", function ListViewComponent_Conditional_1_Template_app_smart_expandable_table_migrateEvent_0_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵrestoreView"](_r1);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵresetView"](ctx_r1.migrate($event));
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r1);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r1.migrate($event));
     })("editEvent", function ListViewComponent_Conditional_1_Template_app_smart_expandable_table_editEvent_0_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵrestoreView"](_r1);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵresetView"](ctx_r1.edit($event));
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r1);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r1.edit($event));
     })("approveEvent", function ListViewComponent_Conditional_1_Template_app_smart_expandable_table_approveEvent_0_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵrestoreView"](_r1);
-      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵresetView"](ctx_r1.approve($event));
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r1);
+      const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r1.approve($event));
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵnextContext"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵproperty"]("itemType", ctx_r1.itemType)("labels", ctx_r1.labels)("getData", ctx_r1.fetchData)("totalPages", ctx_r1.totalPages)("totalElements", ctx_r1.totalElements)("deleteCall", ctx_r1.onDelete)("addCall", ctx_r1.onAdd)("hasEditPermission", ctx_r1.hasEditPermission);
+    const ctx_r1 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("itemType", ctx_r1.itemType)("labels", ctx_r1.labels)("getData", ctx_r1.fetchData)("totalPages", ctx_r1.totalPages)("totalElements", ctx_r1.totalElements)("deleteCall", ctx_r1.onDelete)("addCall", ctx_r1.onAdd)("hasEditPermission", ctx_r1.hasEditPermission);
   }
 }
 class ListViewComponent {
@@ -3994,7 +4229,7 @@ class ListViewComponent {
       this.labels = this.filterVisibleForList(src_app_common_columnForMenu__WEBPACK_IMPORTED_MODULE_5__.ColumnForResource[this.itemType.toString()]);
     };
     this.parseMyUrl = () => {
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_10__.firstValueFrom)(this.route.url).then(url => {
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_12__.firstValueFrom)(this.route.url).then(url => {
         const itemTypePath = url.pop()?.path;
         if (itemTypePath && Object.values(src_app_common_menuType__WEBPACK_IMPORTED_MODULE_3__.ItemType).includes(itemTypePath)) {
           this.itemType = itemTypePath;
@@ -4048,11 +4283,14 @@ class ListViewComponent {
         } else if (!_this.hasEditPermission) {
           _this.notifier.notify('error', _this.translate.instant('error.resource.permissionError'));
         } else {
+          if (!(yield (0,src_app_common_deleteConfirmation__WEBPACK_IMPORTED_MODULE_8__.confirmDeletion)(_this.confirmModal, _this.translate, _this.itemType, selected))) {
+            return;
+          }
           yield selected.forEach(/*#__PURE__*/function () {
             var _ref3 = (0,_home_oliver_IdeaProjects_management_portal_clr_node_modules_pnpm_babel_runtime_7_25_0_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* (item) {
-              yield _this.itemManagerService.deleteData(_this.itemType, _this.orgMrn, item.mrn, item.instanceVersion, item.id && parseInt(item.id)).pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_11__.catchError)(err => {
+              yield _this.itemManagerService.deleteData(_this.itemType, _this.orgMrn, item.mrn, item.instanceVersion, item.id && parseInt(item.id)).pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_13__.catchError)(err => {
                 handleError(err);
-                return (0,rxjs__WEBPACK_IMPORTED_MODULE_12__.throwError)(err);
+                return (0,rxjs__WEBPACK_IMPORTED_MODULE_14__.throwError)(err);
               })).subscribe(res => {
                 _this.notifier.notify('success', _this.translate.instant('success.resource.delete'));
                 _this.refreshData();
@@ -4196,40 +4434,43 @@ class ListViewComponent {
     return this.itemManagerService.createUser(user, orgMrn);
   }
   static #_ = this.ɵfac = function ListViewComponent_Factory(__ngFactoryType__) {
-    return new (__ngFactoryType__ || ListViewComponent)(_angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_13__.ActivatedRoute), _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_13__.Router), _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵdirectiveInject"](gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_14__.NotifierService), _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵdirectiveInject"](src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_7__.ItemManagerService), _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵdirectiveInject"](src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_8__.AuthService), _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵdirectiveInject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_15__.TranslateService));
+    return new (__ngFactoryType__ || ListViewComponent)(_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_15__.ActivatedRoute), _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵdirectiveInject"](_angular_router__WEBPACK_IMPORTED_MODULE_15__.Router), _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵdirectiveInject"](gramli_angular_notifier__WEBPACK_IMPORTED_MODULE_16__.NotifierService), _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵdirectiveInject"](src_app_common_shared_item_manager_service__WEBPACK_IMPORTED_MODULE_9__.ItemManagerService), _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵdirectiveInject"](src_app_auth_auth_service__WEBPACK_IMPORTED_MODULE_10__.AuthService), _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵdirectiveInject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_17__.TranslateService));
   };
-  static #_2 = this.ɵcmp = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵdefineComponent"]({
+  static #_2 = this.ɵcmp = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵdefineComponent"]({
     type: ListViewComponent,
     selectors: [["app-list-view"]],
     viewQuery: function ListViewComponent_Query(rf, ctx) {
       if (rf & 1) {
-        _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵviewQuery"](src_app_components_smart_expandable_table_smart_expandable_table_component__WEBPACK_IMPORTED_MODULE_4__.SmartExpandableTableComponent, 5);
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵviewQuery"](src_app_components_smart_expandable_table_smart_expandable_table_component__WEBPACK_IMPORTED_MODULE_4__.SmartExpandableTableComponent, 5);
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵviewQuery"](src_app_components_confirm_modal_confirm_modal_component__WEBPACK_IMPORTED_MODULE_7__.ConfirmModalComponent, 5);
       }
       if (rf & 2) {
         let _t;
-        _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵqueryRefresh"](_t = _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵloadQuery"]()) && (ctx.exTable = _t.first);
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵqueryRefresh"](_t = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵloadQuery"]()) && (ctx.exTable = _t.first);
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵqueryRefresh"](_t = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵloadQuery"]()) && (ctx.confirmModal = _t.first);
       }
     },
     inputs: {
       itemType: "itemType"
     },
     standalone: true,
-    features: [_angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵStandaloneFeature"]],
-    decls: 2,
+    features: [_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵStandaloneFeature"]],
+    decls: 3,
     vars: 1,
     consts: [["exTable", ""], [1, "parent"], ["placeholder", "Click the Search button to perform a search", 3, "itemType", "labels", "getData", "totalPages", "totalElements", "deleteCall", "addCall", "hasEditPermission"], ["placeholder", "Click the Search button to perform a search", 3, "refreshEvent", "migrateEvent", "editEvent", "approveEvent", "itemType", "labels", "getData", "totalPages", "totalElements", "deleteCall", "addCall", "hasEditPermission"]],
     template: function ListViewComponent_Template(rf, ctx) {
       if (rf & 1) {
-        _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵelementStart"](0, "div", 1);
-        _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵtemplate"](1, ListViewComponent_Conditional_1_Template, 2, 8, "app-smart-expandable-table", 2);
-        _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 1);
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](1, ListViewComponent_Conditional_1_Template, 2, 8, "app-smart-expandable-table", 2);
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelement"](2, "app-confirm-modal");
       }
       if (rf & 2) {
-        _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵadvance"]();
-        _angular_core__WEBPACK_IMPORTED_MODULE_9__["ɵɵconditional"](ctx.itemType !== "none" ? 1 : -1);
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"]();
+        _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵconditional"](ctx.itemType !== "none" ? 1 : -1);
       }
     },
-    dependencies: [_clr_angular__WEBPACK_IMPORTED_MODULE_16__.ClarityModule, src_app_components_components_module__WEBPACK_IMPORTED_MODULE_1__.ComponentsModule, src_app_components_smart_expandable_table_smart_expandable_table_component__WEBPACK_IMPORTED_MODULE_4__.SmartExpandableTableComponent],
+    dependencies: [_clr_angular__WEBPACK_IMPORTED_MODULE_18__.ClarityModule, src_app_components_components_module__WEBPACK_IMPORTED_MODULE_1__.ComponentsModule, src_app_components_smart_expandable_table_smart_expandable_table_component__WEBPACK_IMPORTED_MODULE_4__.SmartExpandableTableComponent, src_app_components_confirm_modal_confirm_modal_component__WEBPACK_IMPORTED_MODULE_7__.ConfirmModalComponent],
     styles: ["/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IiIsInNvdXJjZVJvb3QiOiIifQ== */"]
   });
 }
